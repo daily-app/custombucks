@@ -12,30 +12,37 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useRouter } from "next/navigation"
 import { Mail, Lock, UserIcon, Github } from "lucide-react"
+import { useAuth } from "@/lib/auth-context"
 
 export default function AuthPage() {
   const router = useRouter()
   const [loginData, setLoginData] = useState({ email: "", password: "" })
   const [signupData, setSignupData] = useState({ name: "", email: "", password: "", confirmPassword: "" })
 
-  const handleLogin = (e: React.FormEvent) => {
+  const { login, signup } = useAuth()
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    // TODO: API call for login
-    console.log("Login:", loginData)
-    // Simulate successful login
-    router.push("/")
+    try {
+      await login(loginData.email, loginData.password)
+      router.push("/")
+    } catch (error: any) {
+      alert(error.message || "로그인에 실패했습니다")
+    }
   }
 
-  const handleSignup = (e: React.FormEvent) => {
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     if (signupData.password !== signupData.confirmPassword) {
       alert("비밀번호가 일치하지 않습니다")
       return
     }
-    // TODO: API call for signup
-    console.log("Signup:", signupData)
-    // Simulate successful signup
-    router.push("/")
+    try {
+      await signup(signupData.name, signupData.email, signupData.password)
+      router.push("/")
+    } catch (error: any) {
+      alert(error.message || "회원가입에 실패했습니다")
+    }
   }
 
   const handleSocialLogin = (provider: string) => {

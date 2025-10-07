@@ -1,11 +1,11 @@
 "use client"
 
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { authApi, LoginRequest, SignupRequest } from "./api/auth-api"
 
 interface User {
-  id: string
-  name: string
   email: string
+  name: string
   avatar?: string
 }
 
@@ -25,46 +25,70 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // Check for stored user session
-    const storedUser = localStorage.getItem("user")
+    const storedUser = authApi.getUser()
     if (storedUser) {
-      setUser(JSON.parse(storedUser))
+      setUser(storedUser)
     }
   }, [])
 
   const login = async (email: string, password: string) => {
-    // TODO: Replace with actual API call
-    const mockUser: User = {
-      id: "1",
-      name: "요리왕김셰프",
-      email: email,
-      avatar: "/placeholder.svg?height=40&width=40",
+    try {
+      const response = await authApi.login({ email, password })
+
+      if (response.success) {
+        // 토큰 저장
+        authApi.saveTokens(response.data.accessToken, response.data.refreshToken)
+
+        // 사용자 정보 저장
+        const userData: User = {
+          email: response.data.email,
+          name: response.data.name,
+        }
+        authApi.saveUser(userData.email, userData.name)
+        setUser(userData)
+      } else {
+        throw new Error(response.message || '로그인에 실패했습니다.')
+      }
+    } catch (error: any) {
+      console.error('Login error:', error)
+      throw new Error(error.response?.data?.message || error.message || '로그인에 실패했습니다.')
     }
-    setUser(mockUser)
-    localStorage.setItem("user", JSON.stringify(mockUser))
   }
 
   const signup = async (name: string, email: string, password: string) => {
-    // TODO: Replace with actual API call
-    const mockUser: User = {
-      id: "1",
-      name: name,
-      email: email,
-      avatar: "/placeholder.svg?height=40&width=40",
+    try {
+      const response = await authApi.signup({ email, password, name })
+
+      if (response.success) {
+        // 토큰 저장
+        authApi.saveTokens(response.data.accessToken, response.data.refreshToken)
+
+        // 사용자 정보 저장
+        const userData: User = {
+          email: response.data.email,
+          name: response.data.name,
+        }
+        authApi.saveUser(userData.email, userData.name)
+        setUser(userData)
+      } else {
+        throw new Error(response.message || '회원가입에 실패했습니다.')
+      }
+    } catch (error: any) {
+      console.error('Signup error:', error)
+      throw new Error(error.response?.data?.message || error.message || '회원가입에 실패했습니다.')
     }
-    setUser(mockUser)
-    localStorage.setItem("user", JSON.stringify(mockUser))
   }
 
   const logout = () => {
+    authApi.logout()
     setUser(null)
-    localStorage.removeItem("user")
   }
 
   const updateUser = (updates: Partial<User>) => {
     if (user) {
       const updatedUser = { ...user, ...updates }
       setUser(updatedUser)
-      localStorage.setItem("user", JSON.stringify(updatedUser))
+      authApi.saveUser(updatedUser.email, updatedUser.name)
     }
   }
 
