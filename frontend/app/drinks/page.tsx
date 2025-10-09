@@ -46,7 +46,11 @@ export default function DrinksPage() {
 
   // 카테고리 목록 로드
   useEffect(() => {
-    setCategories(getCategories())
+    const loadCategories = async () => {
+      const cats = await getCategories()
+      setCategories(cats)
+    }
+    loadCategories()
   }, [])
 
   // 필터 변경 시 데이터 리셋

@@ -1,0 +1,5 @@
+# Backend - Application Properties
+backend/src/main/resources/application.properties
+
+# Backend - JSON credentials
+backend/src/main/resources/*.json

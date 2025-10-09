@@ -34,7 +34,7 @@ export function useInfiniteScroll<T>({
   const [error, setError] = useState<string | null>(null)
   const [hasMore, setHasMore] = useState(true)
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = useState(0)
   const observerRef = useRef<IntersectionObserver | null>(null)
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const isLoadingRef = useRef(false)
@@ -63,7 +63,7 @@ export function useInfiniteScroll<T>({
 
   const reset = useCallback(() => {
     setData([])
-    setPage(1)
+    setPage(0)
     setHasMore(true)
     setError(null)
     setTotal(0)
@@ -79,12 +79,12 @@ export function useInfiniteScroll<T>({
         setLoading(true)
         setError(null)
 
-        const result = await fetchData(1, limit)
-        
+        const result = await fetchData(0, limit)
+
         setData(result.data)
         setHasMore(result.hasMore)
         setTotal(result.total)
-        setPage(2)
+        setPage(1)
       } catch (err) {
         setError(err instanceof Error ? err.message : "데이터를 불러오는 중 오류가 발생했습니다")
       } finally {

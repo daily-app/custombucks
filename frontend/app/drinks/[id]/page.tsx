@@ -1,89 +1,82 @@
+"use client"
+
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, useRouter } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Heart, Coffee, DollarSign, Info, User, Calendar, ArrowLeft, Home } from "lucide-react"
+import { Heart, Coffee, Info, User, Calendar, ArrowLeft, Home, Loader2 } from "lucide-react"
 import { DrinkCard } from "@/components/drink-card"
-
-// Mock data - 실제로는 API에서 가져옴
-const mockDrink = {
-  id: "1",
-  title: "카라멜 클라우드 마키아또",
-  description: "부드러운 폼과 달콤한 카라멜이 어우러진 커스텀 음료",
-  image: "/caramel-cloud-macchiato.jpg",
-  author: "커피러버",
-  authorAvatar: "/placeholder.svg?height=40&width=40",
-  createdAt: "2024-01-15",
-  likes: 234,
-  isLiked: false,
-
-  // 스타벅스 커스텀 필드
-  baseDrink: "카라멜 마키아또",
-  category: "라떼",
-
-  customOptions: {
-    espressoShots: { value: 3, default: 2, label: "에스프레소 샷" },
-    syrup: { type: "바닐라 시럽", pumps: 2, label: "시럽" },
-    milk: { type: "오트 밀크", label: "우유" },
-    ice: { level: "적게", label: "얼음" },
-    whippedCream: { added: true, label: "휘핑크림" },
-    toppings: ["카라멜 드리즐", "시나몬 파우더"],
-  },
-
-  expectedCost: "+2,100원",
-
-  orderTips: [
-    "사이렌 오더에서 '카라멜 마키아또' 선택",
-    "에스프레소 샷 1개 추가 (+600원)",
-    "우유를 오트 밀크로 변경 (+700원)",
-    "바닐라 시럽 2펌프 추가 (+800원)",
-    "얼음 적게 요청",
-    "휘핑크림 추가하고 카라멜 드리즐, 시나몬 파우더 토핑 요청",
-  ],
-
-  tags: ["달콤한", "부드러운", "카페인 강함"],
-}
-
-const relatedDrinks = [
-  {
-    id: "2",
-    title: "화이트 초콜릿 모카 프라푸치노",
-    description: "달콤한 화이트 초콜릿과 에스프레소의 조화",
-    image: "/white-chocolate-mocha-frappuccino.jpg",
-    author: "스벅마니아",
-    basedrink: "화이트 초콜릿 모카 프라푸치노",
-    category: "프라푸치노",
-    likes: 189,
-  },
-  {
-    id: "3",
-    title: "딸기 아사이 레모네이드",
-    description: "상큼한 딸기와 레몬의 완벽한 조합",
-    image: "/strawberry-acai-lemonade.jpg",
-    author: "음료덕후",
-    basedrink: "핑크 드링크",
-    category: "리프레셔",
-    likes: 156,
-  },
-  {
-    id: "4",
-    title: "바닐라 크림 콜드 브루",
-    description: "부드러운 바닐라 크림과 콜드 브루의 만남",
-    image: "/vanilla-sweet-cream-cold-brew.jpg",
-    author: "커피홀릭",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 201,
-  },
-]
+import { drinkApi } from "@/lib/api/drink-api"
+import { likeApi } from "@/lib/api/like-api"
+import { useAuth } from "@/lib/auth-context"
 
 export default function DrinkDetailPage({ params }: { params: { id: string } }) {
-  const drink = mockDrink
+  const router = useRouter()
+  const { isAuthenticated } = useAuth()
+  const [drink, setDrink] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [isLiked, setIsLiked] = useState(false)
+  const [likesCount, setLikesCount] = useState(0)
+
+  useEffect(() => {
+    const loadDrink = async () => {
+      try {
+        setLoading(true)
+        const response = await drinkApi.getDrinkById(params.id)
+        setDrink(response)
+        setIsLiked(response.isLiked || false)
+        setLikesCount(response.likesCount || 0)
+      } catch (error) {
+        console.error("Failed to load drink:", error)
+        notFound()
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadDrink()
+  }, [params.id])
+
+  const handleLike = async () => {
+    if (!isAuthenticated) {
+      alert("로그인이 필요한 서비스입니다.")
+      router.push("/auth")
+      return
+    }
+
+    try {
+      if (isLiked) {
+        await likeApi.unlikeDrink(params.id)
+        setIsLiked(false)
+        setLikesCount(prev => prev - 1)
+      } else {
+        await likeApi.likeDrink(params.id)
+        setIsLiked(true)
+        setLikesCount(prev => prev + 1)
+      }
+    } catch (error) {
+      console.error("Failed to toggle like:", error)
+      alert("좋아요 처리 중 오류가 발생했습니다.")
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </main>
+        <Footer />
+      </div>
+    )
+  }
 
   if (!drink) {
     notFound()
@@ -131,11 +124,6 @@ export default function DrinkDetailPage({ params }: { params: { id: string } }) 
                     <Badge variant="secondary" className="text-sm">
                       {drink.category}
                     </Badge>
-                    {drink.tags.map((tag) => (
-                      <Badge key={tag} variant="outline" className="text-xs">
-                        {tag}
-                      </Badge>
-                    ))}
                   </div>
 
                   <h1 className="text-4xl font-bold tracking-tight">{drink.title}</h1>
@@ -145,11 +133,11 @@ export default function DrinkDetailPage({ params }: { params: { id: string } }) 
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <div className="flex items-center gap-2">
                     <User className="h-4 w-4" />
-                    <span>{drink.author}</span>
+                    <span>{drink.authorName || "익명"}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
-                    <span>{drink.createdAt}</span>
+                    <span>{new Date(drink.createdAt).toLocaleDateString('ko-KR')}</span>
                   </div>
                 </div>
 
@@ -167,10 +155,15 @@ export default function DrinkDetailPage({ params }: { params: { id: string } }) 
                 <Separator />
 
                 {/* 좋아요 버튼 */}
-                <Button size="lg" className="w-full gap-2" variant={drink.isLiked ? "default" : "outline"}>
-                  <Heart className={`h-5 w-5 ${drink.isLiked ? "fill-current" : ""}`} />
-                  <span>{drink.isLiked ? "좋아요 취소" : "좋아요"}</span>
-                  <span className="ml-1">({drink.likes})</span>
+                <Button
+                  size="lg"
+                  className="w-full gap-2"
+                  variant={isLiked ? "default" : "outline"}
+                  onClick={handleLike}
+                >
+                  <Heart className={`h-5 w-5 ${isLiked ? "fill-current" : ""}`} />
+                  <span>{isLiked ? "좋아요 취소" : "좋아요"}</span>
+                  <span className="ml-1">({likesCount})</span>
                 </Button>
               </div>
             </div>
@@ -182,84 +175,180 @@ export default function DrinkDetailPage({ params }: { params: { id: string } }) 
 
                 <div className="grid md:grid-cols-2 gap-6">
                   {/* 에스프레소 샷 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{drink.customOptions.espressoShots.label}</p>
-                    <p className="text-lg">
-                      {drink.customOptions.espressoShots.value}샷
-                      <span className="text-sm text-muted-foreground ml-2">
-                        (기본 {drink.customOptions.espressoShots.default}샷)
-                      </span>
-                    </p>
-                  </div>
+                  {drink.espressoShots > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground">에스프레소 샷</p>
+                      <p className="text-lg">{drink.espressoShots}샷</p>
+                    </div>
+                  )}
 
                   {/* 시럽 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{drink.customOptions.syrup.label}</p>
-                    <p className="text-lg">
-                      {drink.customOptions.syrup.type} {drink.customOptions.syrup.pumps}펌프
-                    </p>
-                  </div>
+                  {drink.syrupType && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground">시럽</p>
+                      <div className="flex flex-wrap gap-2">
+                        {(() => {
+                          const syrupRegex = /([^(]+)\((\d+)\)/g
+                          const syrups = []
+                          let match
+
+                          while ((match = syrupRegex.exec(drink.syrupType)) !== null) {
+                            syrups.push({
+                              type: match[1].trim(),
+                              pumps: match[2]
+                            })
+                          }
+
+                          return syrups.map((syrup, index) => (
+                            <Badge key={index} variant="secondary">
+                              {syrup.type} ({syrup.pumps}펌프)
+                            </Badge>
+                          ))
+                        })()}
+                      </div>
+                    </div>
+                  )}
 
                   {/* 우유 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{drink.customOptions.milk.label}</p>
-                    <p className="text-lg">{drink.customOptions.milk.type}</p>
-                  </div>
+                  {drink.milkType && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground">우유</p>
+                      <p className="text-lg">{drink.milkType}</p>
+                    </div>
+                  )}
 
                   {/* 얼음 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{drink.customOptions.ice.label}</p>
-                    <p className="text-lg">{drink.customOptions.ice.level}</p>
-                  </div>
-
-                  {/* 휘핑크림 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{drink.customOptions.whippedCream.label}</p>
-                    <p className="text-lg">{drink.customOptions.whippedCream.added ? "추가" : "없음"}</p>
-                  </div>
-
-                  {/* 토핑 */}
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">토핑</p>
-                    <div className="flex flex-wrap gap-2">
-                      {drink.customOptions.toppings.map((topping) => (
-                        <Badge key={topping} variant="secondary">
-                          {topping}
-                        </Badge>
-                      ))}
+                  {drink.iceLevel && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground">얼음</p>
+                      <p className="text-lg">{drink.iceLevel}</p>
                     </div>
-                  </div>
+                  )}
+
+                  {/* 토핑 및 기타 옵션 파싱 */}
+                  {drink.toppings && drink.toppings.trim() && (() => {
+                    const parts = drink.toppings.split('|').map((p: string) => p.trim())
+                    const options: {
+                      drizzles?: string[]
+                      powders?: string[]
+                      toppings?: string[]
+                      temperature?: string
+                      size?: string
+                      teaBags?: string
+                      whippedCream?: string
+                    } = {}
+
+                    parts.forEach((part: string) => {
+                      if (part.startsWith('드리즐:')) {
+                        // "카라멜 드리즐(많이), 초콜릿 드리즐(적게)" 형식 파싱
+                        const drizzleRegex = /([^(]+)\(([^)]+)\)/g
+                        const parsedDrizzles: string[] = []
+                        let match
+
+                        const drizzleStr = part.replace('드리즐:', '').trim()
+                        while ((match = drizzleRegex.exec(drizzleStr)) !== null) {
+                          parsedDrizzles.push(`${match[1].trim()} (${match[2].trim()})`)
+                        }
+                        options.drizzles = parsedDrizzles
+                      } else if (part.startsWith('파우더:')) {
+                        // "시나몬 파우더(많이), 코코아 파우더(적게)" 형식 파싱
+                        const powderRegex = /([^(]+)\(([^)]+)\)/g
+                        const parsedPowders: string[] = []
+                        let match
+
+                        const powderStr = part.replace('파우더:', '').trim()
+                        while ((match = powderRegex.exec(powderStr)) !== null) {
+                          parsedPowders.push(`${match[1].trim()} (${match[2].trim()})`)
+                        }
+                        options.powders = parsedPowders
+                      } else if (part.startsWith('토핑:')) {
+                        options.toppings = part.replace('토핑:', '').split(',').map(t => t.trim()).filter(Boolean)
+                      } else if (part.startsWith('온도:')) {
+                        options.temperature = part.replace('온도:', '').trim()
+                      } else if (part.startsWith('사이즈:')) {
+                        options.size = part.replace('사이즈:', '').trim()
+                      } else if (part.startsWith('티백:')) {
+                        options.teaBags = part.replace('티백:', '').trim()
+                      } else if (part.startsWith('휘핑크림:')) {
+                        options.whippedCream = part.replace('휘핑크림:', '').trim()
+                      }
+                    })
+
+                    return (
+                      <>
+                        {options.drizzles && options.drizzles.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">드리즐</p>
+                            <div className="flex flex-wrap gap-2">
+                              {options.drizzles.map((drizzle, index) => (
+                                <Badge key={index} variant="secondary">
+                                  {drizzle}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {options.powders && options.powders.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">파우더</p>
+                            <div className="flex flex-wrap gap-2">
+                              {options.powders.map((powder, index) => (
+                                <Badge key={index} variant="secondary">
+                                  {powder}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {options.toppings && options.toppings.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">토핑</p>
+                            <div className="flex flex-wrap gap-2">
+                              {options.toppings.map((topping, index) => (
+                                <Badge key={index} variant="secondary">
+                                  {topping}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {options.temperature && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">온도</p>
+                            <p className="text-lg">{options.temperature}</p>
+                          </div>
+                        )}
+
+                        {options.size && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">사이즈</p>
+                            <p className="text-lg">{options.size}</p>
+                          </div>
+                        )}
+
+                        {options.teaBags && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">티백</p>
+                            <p className="text-lg">{options.teaBags}</p>
+                          </div>
+                        )}
+
+                        {options.whippedCream && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-muted-foreground">휘핑크림</p>
+                            <p className="text-lg">{options.whippedCream}</p>
+                          </div>
+                        )}
+                      </>
+                    )
+                  })()}
                 </div>
               </CardContent>
             </Card>
 
-            {/* 주문 팁 */}
-            <Card className="mb-12">
-              <CardContent className="p-6 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Info className="h-5 w-5 text-primary" />
-                  <h2 className="text-2xl font-bold">사이렌 오더 주문 팁</h2>
-                </div>
-
-                <ol className="space-y-3 list-decimal list-inside">
-                  {drink.orderTips.map((tip, index) => (
-                    <li key={index} className="text-muted-foreground leading-relaxed">
-                      {tip}
-                    </li>
-                  ))}
-                </ol>
-              </CardContent>
-            </Card>
-
-            {/* 관련 커스텀 음료 */}
-            <div className="space-y-6">
-              <h2 className="text-2xl font-bold">비슷한 커스텀 음료</h2>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {relatedDrinks.map((drink) => (
-                  <DrinkCard key={drink.id} {...drink} />
-                ))}
-              </div>
-            </div>
           </div>
         </div>
       </main>

@@ -1,93 +1,130 @@
 "use client"
+import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { DrinkCard } from "@/components/drink-card"
 import { Button } from "@/components/ui/button"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent } from "@/components/ui/card"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { useAuth } from "@/lib/auth-context"
-import { Edit, Heart, Coffee } from "lucide-react"
+import { Edit, Heart, Coffee, Loader2, Trash2 } from "lucide-react"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
-
-const myDrinks = [
-  {
-    id: "1",
-    title: "카라멜 클라우드 마키아또",
-    description: "부드러운 폼과 달콤한 카라멜이 어우러진 커스텀 음료",
-    image: "/caramel-cloud-macchiato.jpg",
-    author: "커피러버",
-    basedrink: "카라멜 마키아또",
-    category: "라떼",
-    likes: 234,
-    isLiked: false,
-  },
-  {
-    id: "2",
-    title: "자바 칩 프라푸치노 변형",
-    description: "에스프레소 샷 추가로 더 진한 맛",
-    image: "/java-chip-frappuccino.jpg",
-    author: "커피러버",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 312,
-    isLiked: false,
-  },
-]
-
-const likedDrinks = [
-  {
-    id: "3",
-    title: "돌체 콜드 브루",
-    description: "달콤한 돌체 시럽과 부드러운 콜드 브루의 만남",
-    image: "/vanilla-sweet-cream-cold-brew.jpg",
-    author: "콜드브루킹",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 189,
-    isLiked: true,
-  },
-  {
-    id: "4",
-    title: "아이스 아메리카노 변형",
-    description: "바닐라 시럽 추가로 부드러운 맛",
-    image: "/iced-americano.jpg",
-    author: "아메리카노마스터",
-    basedrink: "아이스 아메리카노",
-    category: "에스프레소",
-    likes: 389,
-    isLiked: true,
-  },
-  {
-    id: "5",
-    title: "민트 초코 프라푸치노",
-    description: "시원한 민트와 진한 초콜릿의 환상적인 조합",
-    image: "/java-chip-frappuccino.jpg",
-    author: "민초단",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 445,
-    isLiked: true,
-  },
-]
+import { useSearchParams, useRouter } from "next/navigation"
+import { drinkApi, type DrinkResponse } from "@/lib/api/drink-api"
+import { likeApi } from "@/lib/api/like-api"
 
 export default function MyPage() {
-  const { user } = useAuth()
+  const router = useRouter()
+  const { user, isAuthenticated } = useAuth()
   const searchParams = useSearchParams()
   const defaultTab = searchParams.get("tab") || "my-drinks"
 
-  if (!user) {
+  const [myDrinks, setMyDrinks] = useState<DrinkResponse[]>([])
+  const [likedDrinks, setLikedDrinks] = useState<DrinkResponse[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadingLiked, setLoadingLiked] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [drinkToDelete, setDrinkToDelete] = useState<DrinkResponse | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  // 인증 체크
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/auth")
+    }
+  }, [isAuthenticated, router])
+
+  // 내 음료 목록 로드
+  useEffect(() => {
+    const loadMyDrinks = async () => {
+      if (!isAuthenticated) return
+
+      try {
+        setLoading(true)
+        const drinks = await drinkApi.getMyDrinks()
+        setMyDrinks(drinks)
+      } catch (error) {
+        console.error("Failed to load my drinks:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadMyDrinks()
+  }, [isAuthenticated])
+
+  // 좋아요한 음료 목록 로드
+  useEffect(() => {
+    const loadLikedDrinks = async () => {
+      if (!isAuthenticated) return
+
+      try {
+        setLoadingLiked(true)
+        const drinks = await likeApi.getLikedDrinks()
+        setLikedDrinks(drinks)
+      } catch (error) {
+        console.error("Failed to load liked drinks:", error)
+      } finally {
+        setLoadingLiked(false)
+      }
+    }
+
+    loadLikedDrinks()
+  }, [isAuthenticated])
+
+  // 삭제 다이얼로그 열기
+  const handleDeleteClick = (drink: DrinkResponse) => {
+    setDrinkToDelete(drink)
+    setDeleteDialogOpen(true)
+  }
+
+  // 음료 삭제 실행
+  const handleDeleteConfirm = async () => {
+    if (!drinkToDelete) return
+
+    setIsDeleting(true)
+
+    try {
+      await drinkApi.deleteDrink(drinkToDelete.id)
+
+      // 목록에서 삭제된 음료 제거
+      setMyDrinks(prevDrinks => prevDrinks.filter(drink => drink.id !== drinkToDelete.id))
+
+      alert("음료가 삭제되었습니다.")
+      setDeleteDialogOpen(false)
+      setDrinkToDelete(null)
+    } catch (error: any) {
+      console.error("Failed to delete drink:", error)
+
+      if (error.response?.status === 401) {
+        alert("로그인이 만료되었습니다. 다시 로그인해주세요.")
+        router.push("/auth")
+      } else if (error.response?.status === 403) {
+        alert("삭제 권한이 없습니다.")
+      } else {
+        alert(error.response?.data?.message || error.message || "음료 삭제에 실패했습니다.")
+      }
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  if (!isAuthenticated || !user) {
     return (
       <div className="flex min-h-screen flex-col">
         <Header />
         <main className="flex-1 flex items-center justify-center py-20">
-          <div className="text-center space-y-4">
-            <p className="text-lg text-muted-foreground">로그인이 필요합니다</p>
-            <Link href="/auth">
-              <Button>로그인하기</Button>
-            </Link>
-          </div>
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </main>
         <Footer />
       </div>
@@ -102,12 +139,7 @@ export default function MyPage() {
         {/* Profile Header */}
         <section className="border-b border-border/40 bg-muted/30 py-12">
           <div className="container">
-            <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
-              <Avatar className="h-24 w-24">
-                <AvatarImage src={user.avatar || "/placeholder.svg"} alt={user.name} />
-                <AvatarFallback className="text-2xl">{user.name[0]}</AvatarFallback>
-              </Avatar>
-
+            <div className="flex flex-col items-center gap-6 sm:items-start">
               <div className="flex-1 space-y-4 text-center sm:text-left">
                 <div>
                   <h1 className="text-3xl font-bold tracking-tight">{user.name}</h1>
@@ -124,17 +156,10 @@ export default function MyPage() {
                     <p className="text-sm text-muted-foreground">좋아요</p>
                   </div>
                   <div className="text-center">
-                    <p className="text-2xl font-bold">{myDrinks.reduce((sum, drink) => sum + drink.likes, 0)}</p>
+                    <p className="text-2xl font-bold">{myDrinks.reduce((sum, drink) => sum + (drink.likesCount || 0), 0)}</p>
                     <p className="text-sm text-muted-foreground">받은 좋아요</p>
                   </div>
                 </div>
-
-                <Link href="/settings">
-                  <Button variant="outline" className="gap-2 bg-transparent">
-                    <Edit className="h-4 w-4" />
-                    프로필 수정
-                  </Button>
-                </Link>
               </div>
             </div>
           </div>
@@ -155,7 +180,11 @@ export default function MyPage() {
               </TabsList>
 
               <TabsContent value="my-drinks" className="mt-8">
-                {myDrinks.length > 0 ? (
+                {loading ? (
+                  <div className="flex justify-center items-center py-20">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : myDrinks.length > 0 ? (
                   <div className="space-y-6">
                     <div className="flex items-center justify-between">
                       <p className="text-sm text-muted-foreground">{myDrinks.length}개의 커스텀</p>
@@ -175,6 +204,14 @@ export default function MyPage() {
                                 <Edit className="h-4 w-4" />
                               </Button>
                             </Link>
+                            <Button
+                              size="icon"
+                              variant="destructive"
+                              className="h-8 w-8 shadow-lg"
+                              onClick={() => handleDeleteClick(drink)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))}
@@ -195,7 +232,11 @@ export default function MyPage() {
               </TabsContent>
 
               <TabsContent value="liked" className="mt-8">
-                {likedDrinks.length > 0 ? (
+                {loadingLiked ? (
+                  <div className="flex justify-center items-center py-20">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : likedDrinks.length > 0 ? (
                   <div className="space-y-6">
                     <p className="text-sm text-muted-foreground">{likedDrinks.length}개의 커스텀</p>
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -223,6 +264,24 @@ export default function MyPage() {
       </main>
 
       <Footer />
+
+      {/* 삭제 확인 다이얼로그 */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>음료를 삭제하시겠습니까?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {drinkToDelete?.title}을(를) 삭제합니다. 이 작업은 되돌릴 수 없습니다.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>취소</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} disabled={isDeleting}>
+              {isDeleting ? "삭제 중..." : "삭제"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

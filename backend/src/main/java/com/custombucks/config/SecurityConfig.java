@@ -30,9 +30,16 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/drinks/**").permitAll()
-                        .requestMatchers("/api/categories").permitAll()
-                        .anyRequest().authenticated()
+                        // 음료 조회는 인증 없이 가능 (GET)
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/drinks/**").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categories").permitAll()
+                        // 음료 등록/수정/삭제/좋아요는 인증 필요 (POST, PUT, DELETE)
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/drinks").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/drinks/**").authenticated()
+                        .requestMatchers(org.springframework.http.HttpMethod.DELETE, "/api/drinks/**").authenticated()
+                        .requestMatchers("/api/likes/**").authenticated()
+                        // 나머지는 모두 허용
+                        .anyRequest().permitAll()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

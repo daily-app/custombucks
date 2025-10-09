@@ -4,7 +4,9 @@ import com.custombucks.dto.ApiResponse;
 import com.custombucks.dto.DrinkRequest;
 import com.custombucks.dto.DrinkResponse;
 import com.custombucks.dto.PageResponse;
+import com.custombucks.entity.User;
 import com.custombucks.service.DrinkService;
+import com.custombucks.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -18,6 +20,7 @@ import java.util.List;
 public class DrinkController {
 
     private final DrinkService drinkService;
+    private final UserService userService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<DrinkResponse>>> getDrinks(
@@ -49,9 +52,8 @@ public class DrinkController {
             Authentication authentication
     ) {
         String userEmail = authentication.getName();
-        // 실제로는 JWT에서 이름도 가져와야 하지만, 여기서는 간단히 처리
-        String userName = "사용자"; // TODO: JWT에서 이름 가져오기
-        DrinkResponse drink = drinkService.createDrink(request, userEmail, userName);
+        User user = userService.getUserByEmail(userEmail);
+        DrinkResponse drink = drinkService.createDrink(request, userEmail, user.getName());
         return ResponseEntity.ok(ApiResponse.success("음료가 등록되었습니다.", drink));
     }
 

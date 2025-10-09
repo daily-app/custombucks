@@ -1,106 +1,34 @@
+"use client"
+
+import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { DrinkCard } from "@/components/drink-card"
 import { Button } from "@/components/ui/button"
-import { TrendingUp, Sparkles, Coffee } from "lucide-react"
+import { TrendingUp, Sparkles, Loader2 } from "lucide-react"
 import Link from "next/link"
-
-// Mock data - Starbucks custom drinks
-const featuredDrinks = [
-  {
-    id: "1",
-    title: "브라운 슈가 오트밀크 쉐이큰",
-    description: "달콤한 브라운 슈가와 부드러운 오트밀크의 완벽한 조화",
-    image: "/brown-sugar-oat-milk-shaken-espresso.jpg",
-    author: "카페인중독",
-    basedrink: "쉐이큰 에스프레소",
-    category: "에스프레소",
-    likes: 1247,
-    isLiked: false,
-  },
-  {
-    id: "2",
-    title: "화이트 초콜릿 모카 프라푸치노",
-    description: "화이트 초콜릿의 달콤함과 에스프레소의 쌉싸름함",
-    image: "/white-chocolate-mocha-frappuccino.jpg",
-    author: "프라푸치노러버",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 892,
-    isLiked: true,
-  },
-  {
-    id: "3",
-    title: "딸기 아사이 레모네이드",
-    description: "상큼한 딸기와 아사이의 건강한 조합",
-    image: "/strawberry-acai-lemonade.jpg",
-    author: "건강음료",
-    basedrink: "핑크 드링크",
-    category: "리프레셔",
-    likes: 634,
-    isLiked: false,
-  },
-  {
-    id: "4",
-    title: "카라멜 마키아또 변형",
-    description: "바닐라 시럽 추가와 엑스트라 샷으로 더 진하게",
-    image: "/caramel-macchiato-custom.jpg",
-    author: "마키아또마스터",
-    basedrink: "카라멜 마키아또",
-    category: "라떼",
-    likes: 1089,
-    isLiked: false,
-  },
-]
-
-const popularDrinks = [
-  {
-    id: "5",
-    title: "돌체 콜드 브루",
-    description: "달콤한 돌체 시럽과 부드러운 콜드 브루의 만남",
-    image: "/dolce-cold-brew.jpg",
-    author: "콜드브루킹",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 1523,
-    isLiked: false,
-  },
-  {
-    id: "6",
-    title: "민트 초코 프라푸치노",
-    description: "시원한 민트와 진한 초콜릿의 환상적인 조합",
-    image: "/mint-chocolate-frappuccino.jpg",
-    author: "민초단",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 1456,
-    isLiked: true,
-  },
-  {
-    id: "7",
-    title: "바닐라 크림 콜드 브루",
-    description: "부드러운 바닐라 크림과 강렬한 콜드 브루",
-    image: "/vanilla-cream-cold-brew.jpg",
-    author: "커피애호가",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 987,
-    isLiked: false,
-  },
-  {
-    id: "8",
-    title: "카페 모카 변형",
-    description: "헤이즐넛 시럽 추가로 더욱 풍부한 맛",
-    image: "/cafe-mocha-hazelnut.jpg",
-    author: "모카러버",
-    basedrink: "카페 모카",
-    category: "라떼",
-    likes: 756,
-    isLiked: false,
-  },
-]
+import { fetchDrinks, type Drink } from "@/lib/drinks-api"
 
 export default function HomePage() {
+  const [featuredDrinks, setFeaturedDrinks] = useState<Drink[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const loadDrinks = async () => {
+      try {
+        setLoading(true)
+        // 최신순으로 8개 가져오기
+        const response = await fetchDrinks(0, 8, { sortBy: 'latest' })
+        setFeaturedDrinks(response.data)
+      } catch (error) {
+        console.error('Failed to load drinks:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadDrinks()
+  }, [])
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
@@ -151,11 +79,21 @@ export default function HomePage() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredDrinks.map((drink) => (
-                <DrinkCard key={drink.id} {...drink} />
-              ))}
-            </div>
+            {loading ? (
+              <div className="flex justify-center items-center py-24">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : featuredDrinks.length > 0 ? (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                {featuredDrinks.map((drink) => (
+                  <DrinkCard key={drink.id} {...drink} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                <p>아직 등록된 커스텀 음료가 없습니다</p>
+              </div>
+            )}
           </div>
         </section>
 

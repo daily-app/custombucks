@@ -2,8 +2,13 @@ import apiClient from './axios-config';
 import { ApiResponse, DrinkResponse } from './drink-api';
 
 export const likeApi = {
-  // 좋아요 토글
-  toggleLike: async (drinkId: number): Promise<void> => {
+  // 좋아요 추가
+  likeDrink: async (drinkId: string): Promise<void> => {
+    await apiClient.post(`/likes/${drinkId}`);
+  },
+
+  // 좋아요 취소
+  unlikeDrink: async (drinkId: string): Promise<void> => {
     await apiClient.post(`/likes/${drinkId}`);
   },
 
@@ -14,7 +19,7 @@ export const likeApi = {
   },
 
   // 좋아요 상태 확인
-  checkLike: async (drinkId: number): Promise<boolean> => {
+  checkLike: async (drinkId: string): Promise<boolean> => {
     const response = await apiClient.get<ApiResponse<boolean>>(`/likes/${drinkId}/check`);
     return response.data.data;
   },

@@ -10,93 +10,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search, SlidersHorizontal, X } from "lucide-react"
+import { Search, SlidersHorizontal, X, Loader2 } from "lucide-react"
 import { useSearchParams, useRouter } from "next/navigation"
+import { fetchDrinks, getCategories, type Drink } from "@/lib/drinks-api"
 
-const allDrinks = [
-  {
-    id: "1",
-    title: "브라운 슈가 오트밀크 쉐이큰",
-    description: "달콤한 브라운 슈가와 부드러운 오트밀크의 완벽한 조화",
-    image: "/brown-sugar-oat-milk-shaken-espresso.jpg",
-    author: "카페인중독",
-    basedrink: "쉐이큰 에스프레소",
-    category: "에스프레소",
-    likes: 1247,
-  },
-  {
-    id: "2",
-    title: "화이트 초콜릿 모카 프라푸치노",
-    description: "화이트 초콜릿의 달콤함과 에스프레소의 쌉싸름함",
-    image: "/white-chocolate-mocha-frappuccino.jpg",
-    author: "프라푸치노러버",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 892,
-  },
-  {
-    id: "3",
-    title: "딸기 아사이 레모네이드",
-    description: "상큼한 딸기와 아사이의 건강한 조합",
-    image: "/strawberry-acai-lemonade.jpg",
-    author: "건강음료",
-    basedrink: "핑크 드링크",
-    category: "리프레셔",
-    likes: 634,
-  },
-  {
-    id: "4",
-    title: "카라멜 마키아또 변형",
-    description: "바닐라 시럽 추가와 엑스트라 샷으로 더 진하게",
-    image: "/caramel-macchiato-custom.jpg",
-    author: "마키아또마스터",
-    basedrink: "카라멜 마키아또",
-    category: "라떼",
-    likes: 1089,
-  },
-  {
-    id: "5",
-    title: "돌체 콜드 브루",
-    description: "달콤한 돌체 시럽과 부드러운 콜드 브루의 만남",
-    image: "/dolce-cold-brew.jpg",
-    author: "콜드브루킹",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 1523,
-  },
-  {
-    id: "6",
-    title: "민트 초코 프라푸치노",
-    description: "시원한 민트와 진한 초콜릿의 환상적인 조합",
-    image: "/mint-chocolate-frappuccino.jpg",
-    author: "민초단",
-    basedrink: "자바 칩 프라푸치노",
-    category: "프라푸치노",
-    likes: 1456,
-  },
-  {
-    id: "7",
-    title: "바닐라 크림 콜드 브루",
-    description: "부드러운 바닐라 크림과 강렬한 콜드 브루",
-    image: "/vanilla-cream-cold-brew.jpg",
-    author: "커피애호가",
-    basedrink: "콜드 브루",
-    category: "콜드 브루",
-    likes: 987,
-  },
-  {
-    id: "8",
-    title: "카페 모카 변형",
-    description: "헤이즐넛 시럽 추가로 더욱 풍부한 맛",
-    image: "/cafe-mocha-hazelnut.jpg",
-    author: "모카러버",
-    basedrink: "카페 모카",
-    category: "라떼",
-    likes: 756,
-  },
-]
-
-const categories = ["에스프레소", "라떼", "프라푸치노", "콜드 브루", "리프레셔", "티"]
 
 export default function SearchPage() {
   const router = useRouter()
@@ -105,13 +22,26 @@ export default function SearchPage() {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [sortBy, setSortBy] = useState("latest")
   const [showFilters, setShowFilters] = useState(false)
+  const [categories, setCategories] = useState<string[]>([])
+  const [drinks, setDrinks] = useState<Drink[]>([])
+  const [loading, setLoading] = useState(false)
 
+  // URL 쿼리에서 검색어 가져오기
   useEffect(() => {
     const query = searchParams.get("q")
     if (query) {
       setSearchQuery(query)
     }
   }, [searchParams])
+
+  // 카테고리 목록 로드
+  useEffect(() => {
+    const loadCategories = async () => {
+      const cats = await getCategories()
+      setCategories(cats)
+    }
+    loadCategories()
+  }, [])
 
   const toggleCategory = (category: string) => {
     setSelectedCategories((prev) =>
@@ -126,23 +56,27 @@ export default function SearchPage() {
 
   const hasActiveFilters = selectedCategories.length > 0 || searchQuery
 
-  const filteredDrinks = allDrinks
-    .filter((drink) => {
-      const matchesSearch =
-        !searchQuery ||
-        drink.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        drink.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        drink.basedrink.toLowerCase().includes(searchQuery.toLowerCase())
+  // 음료 목록 로드
+  useEffect(() => {
+    const loadDrinks = async () => {
+      try {
+        setLoading(true)
+        const response = await fetchDrinks(0, 100, {
+          searchQuery: searchQuery || undefined,
+          category: selectedCategories.length === 1 ? selectedCategories[0] : undefined,
+          sortBy,
+        })
+        setDrinks(response.data)
+      } catch (error) {
+        console.error('Failed to load drinks:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+    loadDrinks()
+  }, [searchQuery, selectedCategories, sortBy])
 
-      const matchesCategory = selectedCategories.length === 0 || selectedCategories.includes(drink.category)
-
-      return matchesSearch && matchesCategory
-    })
-    .sort((a, b) => {
-      if (sortBy === "popular") return b.likes - a.likes
-      if (sortBy === "latest") return 0
-      return 0
-    })
+  const filteredDrinks = drinks
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -260,7 +194,12 @@ export default function SearchPage() {
               </div>
 
               {/* Drink Grid */}
-              {filteredDrinks.length > 0 ? (
+              {loading ? (
+                <div className="flex justify-center items-center py-24">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  <span className="ml-2 text-muted-foreground">검색 중...</span>
+                </div>
+              ) : filteredDrinks.length > 0 ? (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredDrinks.map((drink) => (
                     <DrinkCard key={drink.id} {...drink} />

@@ -6,9 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Heart, Coffee } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { useState } from "react"
 
 interface DrinkCardProps {
   id: string
@@ -30,23 +28,9 @@ export function DrinkCard({
   author,
   basedrink,
   category,
-  likes: initialLikes,
-  isLiked: initialIsLiked = false,
+  likes,
+  isLiked = false,
 }: DrinkCardProps) {
-  const [isLiked, setIsLiked] = useState(initialIsLiked)
-  const [likes, setLikes] = useState(initialLikes)
-
-  const handleLike = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (isLiked) {
-      setLikes(likes - 1)
-      setIsLiked(false)
-    } else {
-      setLikes(likes + 1)
-      setIsLiked(true)
-    }
-  }
 
   return (
     <Card className="group overflow-hidden transition-all hover:shadow-xl hover:shadow-primary/5 border-border/40">
@@ -84,10 +68,10 @@ export function DrinkCard({
 
         <div className="flex items-center justify-between pt-2 border-t border-border/50">
           <span className="text-sm text-muted-foreground">{author}</span>
-          <Button variant="ghost" size="sm" className={`gap-1.5 ${isLiked ? "text-primary" : ""}`} onClick={handleLike}>
+          <div className={`flex items-center gap-1.5 ${isLiked ? "text-primary" : "text-muted-foreground"}`}>
             <Heart className={`h-4 w-4 ${isLiked ? "fill-current" : ""}`} />
             <span className="text-sm">{likes}</span>
-          </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

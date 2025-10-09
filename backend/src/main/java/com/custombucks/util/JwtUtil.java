@@ -29,6 +29,11 @@ public class JwtUtil {
         return claims.getSubject();
     }
 
+    public String getNameFromToken(String token) {
+        Claims claims = getAllClaimsFromToken(token);
+        return claims.get("name", String.class);
+    }
+
     @SuppressWarnings("unchecked")
     public List<String> getRolesFromToken(String token) {
         Claims claims = getAllClaimsFromToken(token);
@@ -37,8 +42,7 @@ public class JwtUtil {
 
     public boolean validateToken(String token) {
         try {
-            String keyId = getKeyIdFromToken(token);
-            PublicKey publicKey = getPublicKey(keyId);
+            PublicKey publicKey = getPublicKey();
 
             Jwts.parser()
                 .setSigningKey(publicKey)
@@ -53,8 +57,7 @@ public class JwtUtil {
 
     private Claims getAllClaimsFromToken(String token) {
         try {
-            String keyId = getKeyIdFromToken(token);
-            PublicKey publicKey = getPublicKey(keyId);
+            PublicKey publicKey = getPublicKey();
 
             return Jwts.parser()
                     .setSigningKey(publicKey)
@@ -66,31 +69,42 @@ public class JwtUtil {
         }
     }
 
-    private String getKeyIdFromToken(String token) {
-        try {
-            String[] parts = token.split("\\.");
-            String header = new String(Base64.getUrlDecoder().decode(parts[0]));
-            Map<String, Object> headerMap = objectMapper.readValue(header, Map.class);
-            return (String) headerMap.get("kid");
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to extract key ID from token", e);
-        }
-    }
+    private PublicKey getPublicKey() {
+        // kid가 없으므로 고정 키로 캐싱
+        String cacheKey = "default";
 
-    private PublicKey getPublicKey(String keyId) {
-        if (publicKeyCache.containsKey(keyId)) {
-            return publicKeyCache.get(keyId);
+        if (publicKeyCache.containsKey(cacheKey)) {
+            log.info("Using cached public key");
+            return publicKeyCache.get(cacheKey);
         }
 
         try {
+            log.info("Fetching public key from JWKS URL: {}", JWKS_URL);
             String response = restTemplate.getForObject(JWKS_URL, String.class);
-            Map<String, Object> jwks = objectMapper.readValue(response, Map.class);
-            String publicKeyStr = (String) jwks.get("key");
+            log.info("JWKS Response: {}", response);
 
+            Map<String, Object> jwks = objectMapper.readValue(response, Map.class);
+            List<Map<String, Object>> keys = (List<Map<String, Object>>) jwks.get("keys");
+
+            if (keys == null || keys.isEmpty()) {
+                throw new RuntimeException("No keys found in JWKS response");
+            }
+
+            // 첫 번째 키 사용 (kid가 없으므로)
+            Map<String, Object> keyInfo = keys.get(0);
+            String publicKeyStr = (String) keyInfo.get("key");
+
+            if (publicKeyStr == null || publicKeyStr.isEmpty()) {
+                throw new RuntimeException("Public key not found in JWKS response");
+            }
+
+            log.info("Public key extracted: {}", publicKeyStr.substring(0, 50) + "...");
             PublicKey publicKey = convertToPublicKey(publicKeyStr);
-            publicKeyCache.put(keyId, publicKey);
+            publicKeyCache.put(cacheKey, publicKey);
+            log.info("Public key cached successfully");
             return publicKey;
         } catch (Exception e) {
+            log.error("Failed to fetch public key from JWKS", e);
             throw new RuntimeException("Failed to fetch public key from JWKS", e);
         }
     }
