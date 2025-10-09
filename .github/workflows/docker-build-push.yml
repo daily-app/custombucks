@@ -99,7 +99,7 @@ jobs:
 
       - name: Create Firebase JSON from secret
         run: |
-          echo "${{ secrets.FIREBASE_JSON }}" > ./backend/src/main/resources/gen-lang-client-0016462667-8bc77c22b03e.json
+          echo "${{ secrets.GEMINI_JSON }}" > ./backend/src/main/resources/gen-lang-client-0016462667-8bc77c22b03e.json
 
       - name: Build with Gradle
         run: ./gradlew build -x test
