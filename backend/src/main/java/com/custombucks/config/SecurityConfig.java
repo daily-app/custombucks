@@ -30,6 +30,8 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Actuator 엔드포인트는 인증 없이 접근 가능
+                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         // 음료 조회는 인증 없이 가능 (GET)
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/drinks/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/categories").permitAll()
