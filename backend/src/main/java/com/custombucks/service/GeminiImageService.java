@@ -83,22 +83,101 @@ public class GeminiImageService {
         StringBuilder prompt = new StringBuilder();
         prompt.append("A professional, high-quality photo of a Starbucks-style beverage. ");
         prompt.append(String.format("The drink is called '%s'. ", title));
-        prompt.append(String.format("Base: %s. ", baseDrink));
+
+        // 베이스 음료의 색상 특성 추가
+        String colorDescription = getColorDescription(baseDrink, category);
+        prompt.append(String.format("Base drink: %s. %s ", baseDrink, colorDescription));
+
         prompt.append(String.format("Category: %s. ", category));
 
         if (toppings != null && !toppings.isEmpty()) {
-            prompt.append("Toppings visible: ");
+            prompt.append("Visible toppings and details: ");
             prompt.append(String.join(", ", toppings));
             prompt.append(". ");
         }
 
         prompt.append(String.format("%s. ", description));
-        prompt.append("Presented in a clear transparent cup with visible layers. ");
-        prompt.append("Clean white cafe background. Natural lighting. Product photography style. ");
-        prompt.append("High resolution, appetizing, professional composition. ");
-        prompt.append("Similar to official Starbucks menu photos.");
+        prompt.append("Presented in a clear transparent Starbucks cup showing the drink's natural color. ");
+        prompt.append("Visible layers and texture. ");
+        prompt.append("Clean white cafe background. Natural soft lighting. Professional product photography. ");
+        prompt.append("High resolution, appetizing composition. ");
+        prompt.append("Realistic and true to the actual drink colors.");
 
         return prompt.toString();
+    }
+
+    private String getColorDescription(String baseDrink, String category) {
+        // 음료별 색상 특성 정의
+        if (baseDrink == null) return "";
+
+        String drinkLower = baseDrink.toLowerCase();
+
+        // 말차/녹차 음료
+        if (drinkLower.contains("말차") || drinkLower.contains("녹차") || drinkLower.contains("matcha") || drinkLower.contains("green tea")) {
+            return "Vibrant green matcha color, showing rich green tea tones.";
+        }
+
+        // 딸기/레드 계열
+        if (drinkLower.contains("딸기") || drinkLower.contains("스트로베리") || drinkLower.contains("strawberry")) {
+            return "Pink to red strawberry color with visible fruit pieces.";
+        }
+
+        // 초콜릿/모카 계열
+        if (drinkLower.contains("모카") || drinkLower.contains("초콜릿") || drinkLower.contains("chocolate") || drinkLower.contains("mocha")) {
+            return "Rich brown chocolate color with deep mocha tones.";
+        }
+
+        // 카라멜 계열
+        if (drinkLower.contains("카라멜") || drinkLower.contains("caramel")) {
+            return "Golden caramel brown color with amber tones.";
+        }
+
+        // 바닐라/화이트 계열
+        if (drinkLower.contains("바닐라") || drinkLower.contains("화이트") || drinkLower.contains("vanilla") || drinkLower.contains("white")) {
+            return "Creamy ivory white color with smooth vanilla tones.";
+        }
+
+        // 에스프레소/커피 계열
+        if (drinkLower.contains("에스프레소") || drinkLower.contains("아메리카노") || drinkLower.contains("espresso") || drinkLower.contains("americano")) {
+            return "Deep dark brown espresso color showing rich coffee tones.";
+        }
+
+        // 카페 라떼 계열
+        if (drinkLower.contains("라떼") || drinkLower.contains("latte")) {
+            return "Light brown latte color with creamy coffee and milk blend.";
+        }
+
+        // 카푸치노
+        if (drinkLower.contains("카푸치노") || drinkLower.contains("cappuccino")) {
+            return "Light brown cappuccino with thick milk foam layer on top.";
+        }
+
+        // 자몽/시트러스
+        if (drinkLower.contains("자몽") || drinkLower.contains("유자") || drinkLower.contains("레몬") || drinkLower.contains("citrus")) {
+            return "Bright citrus yellow to orange color with refreshing appearance.";
+        }
+
+        // 히비스커스/베리 티
+        if (drinkLower.contains("히비스커스") || drinkLower.contains("베리") || drinkLower.contains("berry") || drinkLower.contains("hibiscus")) {
+            return "Deep red to purple berry color.";
+        }
+
+        // 밀크티
+        if (drinkLower.contains("밀크") && drinkLower.contains("티")) {
+            return "Creamy beige milk tea color.";
+        }
+
+        // 얼그레이/홍차
+        if (drinkLower.contains("얼그레이") || drinkLower.contains("홍차") || drinkLower.contains("블랙") || drinkLower.contains("earl grey") || drinkLower.contains("black tea")) {
+            return "Amber to reddish brown tea color.";
+        }
+
+        // 프라푸치노 (크림)
+        if (category != null && category.contains("프라푸치노")) {
+            return "Blended icy texture with smooth consistency.";
+        }
+
+        return "Natural beverage color true to ingredients.";
     }
 
     private byte[] callImagenApi(String prompt) {
