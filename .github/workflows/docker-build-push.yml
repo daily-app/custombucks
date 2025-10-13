@@ -39,6 +39,8 @@ jobs:
     needs: detect-changes
     if: needs.detect-changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      image-tag: ${{ steps.image-tag.outputs.tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -74,10 +76,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Set image tag output
+        id: image-tag
+        run: echo "tag=${{ secrets.DOCKER_USERNAME }}/custombucks-frontend:main-${{ github.sha }}" >> $GITHUB_OUTPUT
+
   build-backend:
     needs: detect-changes
     if: needs.detect-changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      image-tag: ${{ steps.image-tag.outputs.tag }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -135,3 +143,61 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Set image tag output
+        id: image-tag
+        run: echo "tag=${{ secrets.DOCKER_USERNAME }}/custombucks-backend:main-${{ github.sha }}" >> $GITHUB_OUTPUT
+
+  update-gitops-frontend:
+    needs: build-frontend
+    if: needs.build-frontend.result == 'success' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitOps repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.GITOPS_REPO }}
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops-repo
+
+      - name: Update frontend deployment image tag
+        run: |
+          cd gitops-repo
+          sed -i "s|image: .*/custombucks-frontend:.*|image: ${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
+          cat apps/custombucks/frontend-deployment.yaml
+
+      - name: Commit and push changes
+        run: |
+          cd gitops-repo
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add apps/custombucks/frontend-deployment.yaml
+          git commit -m "Update custombucks frontend image to ${{ needs.build-frontend.outputs.image-tag }}" || echo "No changes to commit"
+          git push
+
+  update-gitops-backend:
+    needs: build-backend
+    if: needs.build-backend.result == 'success' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout GitOps repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.GITOPS_REPO }}
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops-repo
+
+      - name: Update backend deployment image tag
+        run: |
+          cd gitops-repo
+          sed -i "s|image: .*/custombucks-backend:.*|image: ${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
+          cat apps/custombucks/backend-deployment.yaml
+
+      - name: Commit and push changes
+        run: |
+          cd gitops-repo
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add apps/custombucks/backend-deployment.yaml
+          git commit -m "Update custombucks backend image to ${{ needs.build-backend.outputs.image-tag }}" || echo "No changes to commit"
+          git push

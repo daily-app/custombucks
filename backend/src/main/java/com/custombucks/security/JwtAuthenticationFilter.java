@@ -34,10 +34,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             logger.info(jwt);
             if (jwt != null && jwtUtil.validateToken(jwt)) {
                 String email = jwtUtil.getEmailFromToken(jwt);
+                String name = jwtUtil.getNameFromToken(jwt);
                 List<String> roles = jwtUtil.getRolesFromToken(jwt);
 
                 // Create or update user on authenticated request
-                userService.createOrUpdateUser(email);
+                userService.createOrUpdateUser(email, name);
 
                 List<SimpleGrantedAuthority> authorities = roles.stream()
                         .map(SimpleGrantedAuthority::new)
