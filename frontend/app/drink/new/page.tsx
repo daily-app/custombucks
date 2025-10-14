@@ -177,7 +177,7 @@ const categoryOptions = {
     showTeaBags: false,
   },
   "커피 프라푸치노": {
-    showShots: false,
+    showShots: true,
     showSyrup: true,
     showMilk: true,
     showIce: true,
@@ -190,7 +190,7 @@ const categoryOptions = {
     showTeaBags: false,
   },
   "크림 프라푸치노": {
-    showShots: false,
+    showShots: true,
     showSyrup: true,
     showMilk: true,
     showIce: true,

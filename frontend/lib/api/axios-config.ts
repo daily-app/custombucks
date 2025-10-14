@@ -43,19 +43,90 @@ apiClient.interceptors.request.use(
   }
 );
 
-// Response interceptor - 에러 처리
+// Refresh token 요청 중복 방지를 위한 flag
+let isRefreshing = false;
+let failedQueue: any[] = [];
+
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach(prom => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
+
+// Response interceptor - 에러 처리 및 토큰 갱신
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // 토큰 만료 또는 인증 실패
+  async (error) => {
+    const originalRequest = error.config;
+
+    // 401 에러이고, 재시도하지 않은 요청인 경우
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        // 이미 refresh 중이면 대기열에 추가
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers['Authorization'] = 'Bearer ' + token;
+          return apiClient(originalRequest);
+        }).catch(err => {
+          return Promise.reject(err);
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
       if (typeof window !== 'undefined') {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
-        window.location.href = '/auth';
+        const refreshToken = localStorage.getItem('refreshToken');
+
+        if (!refreshToken) {
+          // Refresh token이 없으면 로그아웃
+          isRefreshing = false;
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          window.location.href = '/auth';
+          return Promise.reject(error);
+        }
+
+        try {
+          // Refresh token으로 새 access token 요청
+          const response = await authClient.post('/refresh', { refreshToken });
+
+          if (response.data.success) {
+            const { accessToken, refreshToken: newRefreshToken } = response.data.data;
+
+            // 새 토큰 저장
+            localStorage.setItem('accessToken', accessToken);
+            localStorage.setItem('refreshToken', newRefreshToken);
+
+            // 원래 요청 재시도
+            originalRequest.headers['Authorization'] = 'Bearer ' + accessToken;
+            processQueue(null, accessToken);
+
+            return apiClient(originalRequest);
+          } else {
+            throw new Error('Token refresh failed');
+          }
+        } catch (refreshError) {
+          // Refresh token도 만료되었거나 실패한 경우 로그아웃
+          processQueue(refreshError, null);
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          window.location.href = '/auth';
+          return Promise.reject(refreshError);
+        } finally {
+          isRefreshing = false;
+        }
       }
     }
+
     return Promise.reject(error);
   }
 );

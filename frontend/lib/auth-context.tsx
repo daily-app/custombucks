@@ -28,7 +28,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (storedUser) {
       setUser(storedUser)
     }
-  }, [])
+
+    // 로그아웃 이벤트 리스너 등록 (토큰 만료 시 자동 로그아웃)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'accessToken' && e.newValue === null) {
+        // accessToken이 삭제되면 자동 로그아웃
+        setUser(null)
+      }
+    }
+
+    // 다른 탭에서 로그아웃 시 동기화
+    window.addEventListener('storage', handleStorageChange)
+
+    // 현재 탭에서도 토큰 변경 감지
+    const checkAuth = setInterval(() => {
+      const token = authApi.getAccessToken()
+      const storedUser = authApi.getUser()
+
+      if (!token && user) {
+        // 토큰이 없는데 user 상태가 있으면 로그아웃
+        setUser(null)
+      } else if (token && !user && storedUser) {
+        // 토큰은 있는데 user 상태가 없으면 복원
+        setUser(storedUser)
+      }
+    }, 1000) // 1초마다 체크
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      clearInterval(checkAuth)
+    }
+  }, [user])
 
   const login = async (email: string, password: string) => {
     try {

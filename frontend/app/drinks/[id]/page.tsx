@@ -329,7 +329,7 @@ export default function DrinkDetailPage({ params }: { params: { id: string } }) 
                           </div>
                         )}
 
-                        {options.teaBags && (
+                        {options.teaBags && (drink.category === '티' || drink.baseDrink?.toLowerCase().includes('tea') || drink.baseDrink?.includes('티')) && (
                           <div className="space-y-2">
                             <p className="text-sm font-medium text-muted-foreground">티백</p>
                             <p className="text-lg">{options.teaBags}</p>
