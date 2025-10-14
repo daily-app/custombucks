@@ -123,7 +123,7 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <div className="grid gap-2">
+                  {/* <div className="grid gap-2">
                     <Button
                       variant="outline"
                       type="button"
@@ -150,7 +150,7 @@ export default function AuthPage() {
                       </svg>
                       Google로 계속하기
                     </Button>
-                  </div>
+                  </div> */}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -242,7 +242,7 @@ export default function AuthPage() {
                     </div>
                   </div>
 
-                  <div className="grid gap-2">
+                  {/* <div className="grid gap-2">
                     <Button
                       variant="outline"
                       type="button"
@@ -269,7 +269,7 @@ export default function AuthPage() {
                       </svg>
                       Google로 계속하기
                     </Button>
-                  </div>
+                  </div> */}
 
                   <p className="text-center text-sm text-muted-foreground">
                     가입함으로써{" "}
