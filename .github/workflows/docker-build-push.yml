@@ -111,7 +111,8 @@ jobs:
       - name: Set image tag output
         id: image-tag
         run: |
-          TAG="main-${{ github.sha }}"
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          TAG="main-${SHORT_SHA}"
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
           echo "Image tag: cheesecrust/custombucks-frontend:${TAG}"
 
@@ -183,7 +184,8 @@ jobs:
       - name: Set image tag output
         id: image-tag
         run: |
-          TAG="main-${{ github.sha }}"
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          TAG="main-${SHORT_SHA}"
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
           echo "Image tag: cheesecrust/custombucks-backend:${TAG}"
 
