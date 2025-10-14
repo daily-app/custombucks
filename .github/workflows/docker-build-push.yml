@@ -80,9 +80,9 @@ jobs:
       - name: Set image tag output
         id: image-tag
         run: |
-          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | grep -E "main-[a-f0-9]+" | head -1)
-          echo "tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
-          echo "Image tag: ${IMAGE_TAG}"
+          TAG="main-${{ github.sha }}"
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "Image tag: cheesecrust/custombucks-frontend:${TAG}"
 
   build-backend:
     needs: detect-changes
@@ -152,9 +152,9 @@ jobs:
       - name: Set image tag output
         id: image-tag
         run: |
-          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | grep -E "main-[a-f0-9]+" | head -1)
-          echo "tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
-          echo "Image tag: ${IMAGE_TAG}"
+          TAG="main-${{ github.sha }}"
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "Image tag: cheesecrust/custombucks-backend:${TAG}"
 
   update-gitops-frontend:
     needs: build-frontend
@@ -176,7 +176,7 @@ jobs:
             echo "ERROR: image-tag is empty!"
             exit 1
           fi
-          sed -i "s|image: [^ ]*custombucks-frontend[^ ]*|image: ${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
+          sed -i "s|image: cheesecrust/custombucks-frontend:.*|image: cheesecrust/custombucks-frontend:${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
           echo "Updated deployment file:"
           cat apps/custombucks/frontend-deployment.yaml
 
@@ -209,7 +209,7 @@ jobs:
             echo "ERROR: image-tag is empty!"
             exit 1
           fi
-          sed -i "s|image: [^ ]*custombucks-backend[^ ]*|image: ${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
+          sed -i "s|image: cheesecrust/custombucks-backend:.*|image: cheesecrust/custombucks-backend:${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
           echo "Updated deployment file:"
           cat apps/custombucks/backend-deployment.yaml
 
