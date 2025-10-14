@@ -163,7 +163,7 @@ jobs:
       - name: Update frontend deployment image tag
         run: |
           cd gitops-repo
-          sed -i "s|image: .*/custombucks-frontend:.*|image: ${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
+          sed -i "s|image:.*custombucks-frontend.*|image: ${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
           cat apps/custombucks/frontend-deployment.yaml
 
       - name: Commit and push changes
@@ -190,7 +190,7 @@ jobs:
       - name: Update backend deployment image tag
         run: |
           cd gitops-repo
-          sed -i "s|image: .*/custombucks-backend:.*|image: ${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
+          sed -i "s|image:.*custombucks-backend.*|image: ${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
           cat apps/custombucks/backend-deployment.yaml
 
       - name: Commit and push changes
