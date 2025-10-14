@@ -171,7 +171,13 @@ jobs:
       - name: Update frontend deployment image tag
         run: |
           cd gitops-repo
+          echo "Image tag from build job: ${{ needs.build-frontend.outputs.image-tag }}"
+          if [ -z "${{ needs.build-frontend.outputs.image-tag }}" ]; then
+            echo "ERROR: image-tag is empty!"
+            exit 1
+          fi
           sed -i "s|image: [^ ]*custombucks-frontend[^ ]*|image: ${{ needs.build-frontend.outputs.image-tag }}|g" apps/custombucks/frontend-deployment.yaml
+          echo "Updated deployment file:"
           cat apps/custombucks/frontend-deployment.yaml
 
       - name: Commit and push changes
@@ -198,7 +204,13 @@ jobs:
       - name: Update backend deployment image tag
         run: |
           cd gitops-repo
+          echo "Image tag from build job: ${{ needs.build-backend.outputs.image-tag }}"
+          if [ -z "${{ needs.build-backend.outputs.image-tag }}" ]; then
+            echo "ERROR: image-tag is empty!"
+            exit 1
+          fi
           sed -i "s|image: [^ ]*custombucks-backend[^ ]*|image: ${{ needs.build-backend.outputs.image-tag }}|g" apps/custombucks/backend-deployment.yaml
+          echo "Updated deployment file:"
           cat apps/custombucks/backend-deployment.yaml
 
       - name: Commit and push changes
