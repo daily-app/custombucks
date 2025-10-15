@@ -45,11 +45,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const token = authApi.getAccessToken()
       const storedUser = authApi.getUser()
 
-      if (!token && user) {
-        // 토큰이 없는데 user 상태가 있으면 로그아웃
+      if (!token) {
+        // 토큰이 없으면 로그아웃
         setUser(null)
-      } else if (token && !user && storedUser) {
-        // 토큰은 있는데 user 상태가 없으면 복원
+      } else if (token && storedUser) {
+        // 토큰과 저장된 사용자 정보가 있으면 복원
         setUser(storedUser)
       }
     }, 1000) // 1초마다 체크
@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('storage', handleStorageChange)
       clearInterval(checkAuth)
     }
-  }, [user])
+  }, [])
 
   const login = async (email: string, password: string) => {
     try {
